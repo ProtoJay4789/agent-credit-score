@@ -22,6 +22,31 @@ contract AgentCreditScoreTest is Test {
     bytes32 constant PAYMENT_TYPE_API = keccak256("api_call");
     bytes32 constant REASON_INSUFFICIENT = keccak256("insufficient_funds");
 
+    // Re-declare events from interface for testing
+    event PaymentReported(
+        address indexed agent,
+        address indexed reporter,
+        uint256 amount,
+        bytes32 paymentType,
+        bool onTime,
+        uint256 timestamp
+    );
+
+    event DelinquencyReported(
+        address indexed agent,
+        address indexed reporter,
+        uint256 amount,
+        bytes32 reason,
+        uint256 timestamp
+    );
+
+    event ScoreUpdated(
+        address indexed agent,
+        uint256 oldScore,
+        uint256 newScore,
+        IAgentCreditScore.ScoreDimensions dimensions
+    );
+
     function setUp() public {
         owner = address(this);
         reporter = makeAddr("reporter");
@@ -212,7 +237,7 @@ contract AgentCreditScoreTest is Test {
 
         // 100% utilization (overextended)
         uint256 scoreOverextended = ScoreCalculator.calculateUtilizationScore(1000, 1000);
-        assertLt(scoreOverextended, 20, "100% utilization should be low");
+        assertEq(scoreOverextended, 5, "100% utilization should be 5 (floor)");
     }
 
     /**
@@ -350,7 +375,7 @@ contract AgentCreditScoreTest is Test {
     function test_PaymentReportedEvent() public {
         vm.prank(reporter);
         vm.expectEmit(true, true, true, true);
-        emit AgentCreditScore.PaymentReported(
+        emit PaymentReported(
             agent1,
             reporter,
             100,
@@ -367,7 +392,7 @@ contract AgentCreditScoreTest is Test {
     function test_DelinquencyReportedEvent() public {
         vm.prank(reporter);
         vm.expectEmit(true, true, true, true);
-        emit AgentCreditScore.DelinquencyReported(
+        emit DelinquencyReported(
             agent1,
             reporter,
             500,

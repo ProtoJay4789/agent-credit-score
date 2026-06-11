@@ -94,10 +94,11 @@ library ScoreCalculator {
             score = 80 - ((utilization - 50) * 3);
         } else {
             // Danger zone: 70-100% — heavy penalty
-            score = 20 - ((utilization - 70) * 2);
-            // Floor at 5
-            if (score < 5) {
+            uint256 penalty = (utilization - 70) * 2;
+            if (penalty >= 20) {
                 score = 5;
+            } else {
+                score = 20 - penalty;
             }
         }
     }
